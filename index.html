@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AI 여행 동행 플래너 웹/앱 플랫폼 구축 — 프로젝트 제안서" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['SUIT Variable', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          },
+          colors: {
+            brand: { 50: '#f0f9ff', 100: '#e0f2fe', 200: '#bae6fd', 600: '#0284c7', 700: '#0369a1' }
+          },
+          boxShadow: { soft: '0 10px 30px -18px rgba(15, 23, 42, 0.35)' }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root { color-scheme: light; font-size: 16px; }
+    body {
+      font-family: 'SUIT Variable', sans-serif; font-size: 1rem;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(14, 165, 233, 0.08), transparent 42%),
+        radial-gradient(circle at 88% 82%, rgba(2, 132, 199, 0.06), transparent 48%);
+    }
+    .doc-content h1, .doc-content h2, .doc-content h3, .doc-content h4 {
+      color: rgb(15 23 42); font-weight: 700; letter-spacing: -0.01em;
+      line-height: 1.3; margin-top: 1.6em; margin-bottom: 0.7em;
+    }
+    .doc-content h1 { font-size: 2rem; margin-top: 0.2em; }
+    .doc-content h2 { font-size: 1.4rem; }
+    .doc-content h3 { font-size: 1.15rem; }
+    .doc-content p, .doc-content li { color: rgb(51 65 85); line-height: 1.8; font-size: 1rem; }
+    .doc-content p, .doc-content ul, .doc-content ol,
+    .doc-content table, .doc-content pre, .doc-content blockquote { margin-bottom: 1rem; }
+    .doc-content ul, .doc-content ol { padding-left: 1.2rem; }
+    .doc-content ul { list-style: disc; }
+    .doc-content ol { list-style: decimal; }
+    .doc-content table {
+      width: 100%; border-collapse: collapse; border: 1px solid rgb(226 232 240);
+      border-radius: 0.75rem; overflow: hidden; font-size: 1rem;
+    }
+    .doc-content th, .doc-content td {
+      border: 1px solid rgb(226 232 240); padding: 0.7rem 0.8rem; text-align: left; vertical-align: top;
+    }
+    .doc-content th { background: rgb(248 250 252); color: rgb(30 41 59); font-weight: 600; }
+    .doc-content pre, .doc-content code { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    .doc-content pre {
+      background: rgb(15 23 42); color: rgb(226 232 240); padding: 1rem; border-radius: 0.75rem;
+      overflow-x: auto; font-size: 1rem; line-height: 1.65;
+    }
+    .doc-content p code, .doc-content li code, .doc-content td code, .doc-content th code {
+      background: rgb(241 245 249); color: rgb(15 23 42); border: 1px solid rgb(226 232 240);
+      border-radius: 0.4rem; padding: 0.08rem 0.4rem; font-size: 1em;
+    }
+    .doc-content blockquote {
+      border-left: 3px solid rgb(14 165 233); padding-left: 0.85rem; color: rgb(71 85 105);
+      background: rgb(240 249 255); border-radius: 0.5rem; padding-top: 0.55rem; padding-bottom: 0.55rem;
+    }
+    .text-xs { font-size: 1rem !important; }
+    .timeline { position: relative; padding-left: 2rem; }
+    .timeline::before {
+      content: ''; position: absolute; left: 0.6rem; top: 0.25rem; bottom: 0.25rem; width: 2px; background: rgb(186 230 253);
+    }
+    .timeline-item { position: relative; margin-bottom: 1.75rem; }
+    .timeline-item::before {
+      content: ''; position: absolute; left: -1.65rem; top: 0.35rem; width: 0.75rem; height: 0.75rem;
+      border-radius: 50%; background: rgb(2 132 199); border: 3px solid rgb(224 242 254);
+    }
+    .page-section { display: none; }
+    .page-section.active { display: block; }
+    #sidebar-backdrop { display: none; }
+    #sidebar-backdrop.open { display: block; }
+    @media (max-width: 1023px) {
+      #sidebar { transform: translateX(-100%); transition: transform 0.2s ease; position: fixed; top: 0; left: 0; z-index: 40; height: 100vh; width: 80vw; max-width: 320px; }
+      #sidebar.open { transform: translateX(0); }
+    }
+  </style>
+  <title>AI 여행 동행 플래너 웹/앱 플랫폼 구축 — 프로젝트 제안서</title>
+</head>
+<body class="text-slate-800 font-sans antialiased">
+  <div class="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-10">
+
+    <header class="mb-6 rounded-2xl border border-slate-200/70 bg-white/85 px-5 py-3 shadow-soft backdrop-blur">
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="sidebar-toggle" class="lg:hidden inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:border-sky-300 hover:text-sky-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          메뉴
+        </button>
+        <a href="#home" class="inline-flex items-center shrink-0 text-sm font-bold tracking-tight text-slate-800">프로젝트 제안서</a>
+        <div class="hidden sm:block ml-auto text-right">
+          <p class="text-sm font-semibold tracking-[0.04em] text-sky-700/90">AI 여행 동행 플래너 웹/앱 플랫폼 구축</p>
+          <p class="text-xs text-slate-400">프로젝트 제안서</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+
+      <div id="sidebar-backdrop" class="fixed inset-0 bg-black/30 z-30 lg:hidden" onclick="closeSidebar()"></div>
+      <aside id="sidebar" class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 shadow-soft backdrop-blur lg:sticky lg:top-6 lg:h-[calc(100vh-4rem)] lg:overflow-auto">
+        <nav id="nav" class="space-y-1">
+          <a href="#home" data-page="home" class="nav-link block rounded-xl border px-3 py-2 text-sm border-sky-200 bg-sky-50 font-medium text-sky-700">홈</a>
+          <div class="my-3 border-t border-slate-200"></div>
+          <p class="mb-2 mt-1 px-1 text-sm font-semibold tracking-[0.14em] text-slate-400">제안서</p>
+          <a href="#overview" data-page="overview" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">프로젝트 소개</a>
+          <a href="#estimate" data-page="estimate" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">견적서</a>
+          <a href="#manday" data-page="manday" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">공수계산서</a>
+          <a href="#prd" data-page="prd" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">PRD</a>
+          <div class="my-3 border-t border-slate-200"></div>
+          <p class="mb-2 mt-1 px-1 text-sm font-semibold tracking-[0.14em] text-slate-400">일정 & 경험</p>
+          <a href="#timeline" data-page="timeline" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">일정 제안</a>
+          <a href="#portfolio" data-page="portfolio" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">유사 프로젝트 경험</a>
+        </nav>
+      </aside>
+
+      <main class="min-w-0">
+
+        <!-- Home -->
+        <div id="page-home" class="page-section active space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-6 shadow-soft backdrop-blur md:p-8">
+            <p class="mb-2 text-xs font-semibold tracking-[0.2em] text-sky-700/80">프로젝트 제안서</p>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">AI 여행 동행 플래너 웹/앱 플랫폼 구축</h1>
+            <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-600 md:text-base">'자유여행 일정 짜기의 번거로움'과 '믿을 만한 동행 찾기의 어려움'을 하나의 파이프라인으로 해결하는 1차 MVP를 제안합니다. AI 일정 자동 생성 → 스타일 기반 동행 매칭 → 안전·신뢰 장치 → 현지 팁 커뮤니티 → 맞춤 리포트까지, 핵심 가치를 즉시 검증할 수 있도록 예산·기간 내 완주에 집중합니다.</p>
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              <span class="inline-flex rounded-full border border-sky-200 bg-sky-100 px-2.5 py-1 text-sm font-semibold tracking-[0.12em] text-sky-700">21,300,000원 (VAT 별도)</span>
+              <span class="inline-flex rounded-full border border-sky-200 bg-sky-100 px-2.5 py-1 text-sm font-semibold tracking-[0.12em] text-sky-700">60일</span>
+              <span class="inline-flex rounded-full border border-amber-200 bg-amber-100 px-2.5 py-1 text-sm font-semibold tracking-[0.12em] text-amber-700">웹·앱 / 중개·매칭 플랫폼</span>
+              <a href="https://www.wishket.com/project/157411/" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-sm font-medium text-slate-500 transition hover:border-sky-300 hover:text-sky-700">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                원본 공고
+              </a>
+            </div>
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <a href="#overview" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">소개</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">프로젝트 소개</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">프로젝트 분석, 핵심 요구사항 정리, 제안 포인트</p>
+            </a>
+            <a href="#estimate" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">비용</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">견적서</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">항목별 비용 산출 근거 및 상세 견적</p>
+            </a>
+            <a href="#manday" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">공수</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">공수계산서</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">기능별 개발 공수(man-day) 산출 내역</p>
+            </a>
+            <a href="#prd" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">기획</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">PRD</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">기능 요구사항 정의서, 사용자 스토리, 기술 제약</p>
+            </a>
+            <a href="#timeline" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">일정</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">일정 제안</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">단계별 마일스톤 및 산출물 일정표</p>
+            </a>
+            <a href="#portfolio" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">경험</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">유사 프로젝트 경험</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">유사 프로젝트 수행 경험 및 기술 스택</p>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">2</p>
+              <p class="mt-1 text-sm text-slate-500">플랫폼 (앱 + 모바일웹)</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">5</p>
+              <p class="mt-1 text-sm text-slate-500">핵심 기능 파이프라인</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">105</p>
+              <p class="mt-1 text-sm text-slate-500">산정 공수 (M/D)</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">60일</p>
+              <p class="mt-1 text-sm text-slate-500">납품 기간</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-sky-200/70 bg-gradient-to-br from-sky-50 to-brand-50 p-6 text-center shadow-soft md:p-10">
+            <h2 class="text-xl font-bold tracking-tight text-slate-900 md:text-2xl">함께 만들어 가겠습니다</h2>
+            <p class="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600">각 메뉴를 클릭하시면 상세 내용을 확인하실 수 있습니다.</p>
+          </div>
+        </div>
+
+        <!-- Overview -->
+        <div id="page-overview" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>프로젝트 소개</h1>
+              <blockquote>국내여행 및 해외 배낭여행 사용자의 두 가지 핵심 페인 포인트인 '자유여행 일정 짜기의 번거로움'과 '믿을 만한 동행 찾기의 어려움'을 하나의 서비스로 해결하는 1차 MVP를 구축합니다.</blockquote>
+
+              <h2>프로젝트 개요</h2>
+              <table>
+                <tr><th>항목</th><th>내용</th></tr>
+                <tr><td>프로젝트명</td><td><a href="https://www.wishket.com/project/157411/" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline decoration-sky-300 hover:decoration-sky-500">AI 여행 동행 플래너 웹/앱 플랫폼 구축 (가칭 TripMate)</a></td></tr>
+                <tr><td>카테고리</td><td>웹·앱 / 중개·매칭 플랫폼</td></tr>
+                <tr><td>제안 금액</td><td>21,300,000원 (VAT 별도)</td></tr>
+                <tr><td>제안 기간</td><td>60일</td></tr>
+                <tr><td>핵심 기술</td><td>Flutter(iOS/Android), Next.js(모바일웹), NestJS(백엔드), PostgreSQL, LLM API, Google Maps/Places</td></tr>
+              </table>
+
+              <h2>핵심 요구사항 분석</h2>
+              <ul>
+                <li><strong>AI 여행 일정 자동 생성</strong> — 목적지·기간·예산·관심사·이동 페이스 입력 → 이동시간·영업시간·비용 반영 일자별 코스 자동 생성, 자연어 수정("둘째 날은 더 여유롭게") 재구성, 국내 단기 + 해외 다국가 장기(배낭) 지원</li>
+                <li><strong>여행 스타일 기반 동행 매칭</strong> — 예산·페이스·관심사·생활 패턴·흡연·성별 선호 프로필 + 실제 일정 결합 궁합 점수 산출, 특정 도시·날짜·액티비티만 함께하는 '부분 동행', 매칭 성사 시 공동 일정 자동 합산</li>
+                <li><strong>안전 및 신뢰 장치 (필수 내장)</strong> — 휴대폰/여권 단계별 본인 인증 배지, 여행 후 양방향 리뷰, 첫 만남 전 영상통화 유도, 여성 전용·동성 매칭 필터, 실시간 위치 공유·긴급 연락처·신고/차단·공개 채팅 이력 보관</li>
+                <li><strong>정보/팁 교류 커뮤니티</strong> — 일정 속 장소·도시 연결 맥락형 현지 팁 카드, 목적지별 Q&A/게시판, 실시간 현지 상황(치안·환율·교통), 이력·평점 기반 신뢰도, 대화 → 동행 매칭 전환</li>
+                <li><strong>사용자 DB 및 맞춤 리포트 생성</strong> — 회원가입·여행 조건 설문 데이터 자동 저장, 하드코딩 로직 + AI 요약 결합 맞춤형 여행 추천 리포트 자동 생성</li>
+                <li><strong>2차 고도화 대비 확장성</strong> — 예약 제휴·수익화·글로벌 확장을 위한 사용자·일정·매칭 데이터 구조 사전 설계</li>
+              </ul>
+
+              <h2>제안 포인트</h2>
+              <p><strong>1) 방대한 올인원이 아닌, 검증 가능한 파이프라인 MVP.</strong> "일정 생성 → 매칭 → 안전/신뢰 → 정보 교류 → 맞춤 리포트"를 하나의 데이터 흐름으로 설계하여, 예산 범위 내에서 핵심 가치를 즉시 검증할 수 있도록 범위를 정교하게 조율합니다.</p>
+              <p><strong>2) 안전·신뢰를 부가기능이 아닌 기본값으로.</strong> 낯선 사람과의 동행이라는 서비스 특성상 본인 인증·리뷰·실시간 위치 공유·신고/차단·여성 전용 필터를 1차 MVP 아키텍처에 처음부터 내장하여 신뢰 기반을 확보합니다.</p>
+              <p><strong>3) 모바일 최적화 우선.</strong> PC 버전을 배제하고 모바일 해상도에 최적화된 Next.js 모바일웹과 Flutter 앱(iOS/Android)을 병행 구축하여, 실사용 환경에 집중한 UX를 제공합니다.</p>
+              <p><strong>4) 2차 고도화를 내다본 데이터 설계.</strong> 예약 제휴·구독 결제·더치페이 정산·글로벌 확장이 나중에 얹힐 수 있도록 사용자·일정·매칭 데이터를 구조화하여, 재작업 없는 확장을 보장합니다.</p>
+
+              <h2>사용 기술 및 툴</h2>
+              <h3>개발 기술</h3>
+              <div class="flex flex-wrap gap-2 not-prose mb-4">
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">Flutter (iOS/Android)</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">React / Next.js</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">NestJS</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">TypeScript</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">PostgreSQL</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">LLM API + 프롬프트 엔지니어링</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">Google Maps / Places API</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">본인인증 / 리뷰 / 신고 모듈</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">실시간 위치 공유</span>
+              </div>
+              <h3>협업 및 커뮤니케이션</h3>
+              <div class="flex flex-wrap gap-2 not-prose">
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700">Slack / 카카오톡</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700">Zoom / Google Meet</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700">Notion / Google Docs</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700">GitHub Issues</span>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Estimate -->
+        <div id="page-estimate" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>견적서</h1>
+              <blockquote>본 견적서는 프로젝트 요구사항 분석을 기반으로 산출되었습니다.</blockquote>
+
+              <h2>견적 요약</h2>
+              <table>
+                <tr><th>항목</th><th>내용</th></tr>
+                <tr><td>프로젝트명</td><td>AI 여행 동행 플래너 웹/앱 플랫폼 구축</td></tr>
+                <tr><td>제안 금액</td><td><strong>21,300,000원 (VAT 별도)</strong></td></tr>
+                <tr><td>제안 기간</td><td>60일</td></tr>
+                <tr><td>견적 유효기간</td><td>제안일로부터 30일</td></tr>
+              </table>
+
+              <h2>상세 견적 내역</h2>
+              <table>
+                <thead>
+                  <tr><th>구분</th><th>항목</th><th>수량</th><th>단가</th><th>금액</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>기획/설계</td><td>서비스 기획, 아키텍처 설계(일정→매칭→안전 흐름), DB 스키마·API 명세</td><td>1식</td><td>-</td><td>2,100,000원</td></tr>
+                  <tr><td>디자인</td><td>모바일 최적화 UI/UX 디자인 (앱 + 모바일웹)</td><td>1식</td><td>-</td><td>2,800,000원</td></tr>
+                  <tr><td>모바일웹</td><td>Next.js 모바일웹 개발 (반응형/모바일 해상도 최적화)</td><td>1식</td><td>-</td><td>3,000,000원</td></tr>
+                  <tr><td>모바일 앱</td><td>Flutter 앱(iOS/Android) 개발 및 스토어 빌드</td><td>1식</td><td>-</td><td>5,200,000원</td></tr>
+                  <tr><td>백엔드</td><td>API 서버·DB 구성, 동행 매칭 로직, 안전 모듈(인증/리뷰/신고/위치)</td><td>1식</td><td>-</td><td>5,000,000원</td></tr>
+                  <tr><td>AI/연동</td><td>LLM 일정 생성 파이프라인·프롬프트, 지도/장소 외부 API 연동, 맞춤 리포트</td><td>1식</td><td>-</td><td>2,000,000원</td></tr>
+                  <tr><td>QA/배포</td><td>통합 테스트, 스토어 심사 대응, 배포 환경 세팅</td><td>1식</td><td>-</td><td>1,200,000원</td></tr>
+                </tbody>
+                <tfoot>
+                  <tr><th colspan="4">합계 (VAT 별도)</th><th>21,300,000원</th></tr>
+                </tfoot>
+              </table>
+
+              <h2>산정 근거</h2>
+              <p>클라이언트 예상 예산(25,000,000원) 범위 내에서, 1순위인 '산출물 완성도'를 최우선으로 5대 핵심 기능 파이프라인을 모두 완주하는 것을 기준으로 산정하였습니다. 유사 매칭 플랫폼·크로스플랫폼 앱·AI 리포트 프로젝트 수행 경험을 바탕으로 검증된 구조를 재활용하여 가격 경쟁력을 확보했습니다.</p>
+
+              <h2>포함 사항</h2>
+              <ul>
+                <li>소스 코드 전체 이관 (앱 + 웹 + 백엔드)</li>
+                <li>개발 문서 (API 명세서, DB 스키마, 배포 가이드)</li>
+                <li>기능 명세서 및 화면 설계서, UI/UX 디자인 원본</li>
+                <li>1개월 무상 하자 보수</li>
+                <li>배포 환경 세팅 (1회)</li>
+              </ul>
+
+              <h2>불포함 사항</h2>
+              <ul>
+                <li>서버 호스팅 비용 (AWS, Vercel 등)</li>
+                <li>도메인 구매 비용</li>
+                <li>외부 유료 API 사용 비용 (LLM API, 지도/장소 API, 본인인증 등)</li>
+                <li>Apple/Google 개발자 계정 등록 비용</li>
+                <li>하자 보수 기간 이후 유지보수 및 2차 고도화</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- Man-day -->
+        <div id="page-manday" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>공수계산서</h1>
+              <blockquote>기능별 개발 공수(Man-Day)를 산출하여 일정과 비용의 근거를 제시합니다.</blockquote>
+
+              <h2>공수 요약</h2>
+              <table>
+                <tr><th>구분</th><th>공수 (M/D)</th><th>비율</th></tr>
+                <tr><td>기획/설계</td><td>10 M/D</td><td>9.5%</td></tr>
+                <tr><td>UI/UX 디자인</td><td>14 M/D</td><td>13.3%</td></tr>
+                <tr><td>모바일웹 (Next.js)</td><td>15 M/D</td><td>14.3%</td></tr>
+                <tr><td>모바일 앱 (Flutter)</td><td>22 M/D</td><td>21.0%</td></tr>
+                <tr><td>백엔드/매칭/안전</td><td>22 M/D</td><td>21.0%</td></tr>
+                <tr><td>AI 파이프라인/외부 API</td><td>10 M/D</td><td>9.5%</td></tr>
+                <tr><td>QA/배포/버퍼</td><td>12 M/D</td><td>11.4%</td></tr>
+                <tr><th>합계</th><th>105 M/D</th><th>100%</th></tr>
+              </table>
+
+              <h2>기능별 상세 공수</h2>
+              <table>
+                <thead>
+                  <tr><th>기능</th><th>세부 작업</th><th>담당</th><th>공수 (M/D)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td rowspan="2">기획/설계</td><td>요구사항 정의, 서비스/아키텍처 설계, 와이어프레임</td><td>기획</td><td>7</td></tr>
+                  <tr><td>DB 스키마·API 명세서 설계</td><td>기획/BE</td><td>3</td></tr>
+                  <tr><td>디자인</td><td>모바일 최적화 UI/UX 디자인 (앱 + 웹 공통 시스템)</td><td>디자인</td><td>14</td></tr>
+                  <tr><td rowspan="2">AI 일정 생성</td><td>LLM 연동·프롬프트 엔지니어링, 일자별 코스 초안 생성</td><td>BE/AI</td><td>6</td></tr>
+                  <tr><td>동선 최적화(이동시간·영업시간·비용), 자연어 수정 재구성</td><td>BE/AI</td><td>4</td></tr>
+                  <tr><td rowspan="2">동행 매칭</td><td>여행 스타일 프로필, 궁합 점수 산출 로직</td><td>BE</td><td>5</td></tr>
+                  <tr><td>부분 동행 매칭, 공동 일정 자동 합산</td><td>BE</td><td>4</td></tr>
+                  <tr><td rowspan="2">안전/신뢰</td><td>본인 인증 배지, 양방향 리뷰, 신고/차단</td><td>BE</td><td>5</td></tr>
+                  <tr><td>실시간 위치 공유, 긴급 연락처, 채팅 이력 보관</td><td>BE</td><td>4</td></tr>
+                  <tr><td>커뮤니티</td><td>맥락형 팁 카드, 목적지별 Q&A/게시판, 신뢰도 표시</td><td>FE/BE</td><td>7</td></tr>
+                  <tr><td>맞춤 리포트</td><td>여행 조건 설문 저장, 하드코딩+AI 요약 리포트 생성</td><td>BE</td><td>4</td></tr>
+                  <tr><td>모바일웹</td><td>Next.js 화면 개발, 지도/장소 API 연동</td><td>FE</td><td>15</td></tr>
+                  <tr><td>모바일 앱</td><td>Flutter iOS/Android 화면·기능, 위치·알림·스토어 빌드</td><td>App</td><td>22</td></tr>
+                  <tr><td>QA/배포</td><td>통합 테스트, 스토어 심사 대응, 배포 세팅, 버퍼</td><td>공통</td><td>5</td></tr>
+                </tbody>
+              </table>
+
+              <h2>산정 기준</h2>
+              <ul>
+                <li>1 M/D = 8시간 기준 (1인 1일 작업량)</li>
+                <li>주 5일 근무 기준, 다수 인력이 설계·디자인·개발을 병행하여 60일 내 완료</li>
+                <li>버퍼 10~15% 포함</li>
+                <li>유사 프로젝트 수행 경험 기반 검증된 구조 재활용으로 효율적 개발</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- PRD -->
+        <div id="page-prd" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>PRD (Product Requirements Document)</h1>
+              <blockquote>프로젝트 요구사항을 정의하고 기능 범위를 명확히 합니다.</blockquote>
+
+              <h2>1. 프로젝트 배경 및 목적</h2>
+              <p>국내여행 및 해외 배낭여행(패키지 제외) 사용자는 '자유여행 일정 짜기의 번거로움'과 '믿을 만한 동행 찾기의 어려움'이라는 두 페인 포인트를 동시에 겪습니다. 본 프로젝트는 AI 기반 일정 자동 생성과 스타일 기반 동행 매칭, 그리고 낯선 사람과의 동행에 필수적인 안전·신뢰 장치를 하나의 파이프라인으로 제공하는 1차 MVP를 구축하여 핵심 가치를 즉시 검증하는 것을 목적으로 합니다.</p>
+
+              <h2>2. 사용자 정의</h2>
+              <table>
+                <thead>
+                  <tr><th>사용자 유형</th><th>설명</th><th>주요 기능</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>여행 계획자</td><td>일정을 직접 설계하려는 자유여행 사용자</td><td>AI 일정 생성, 자연어 수정, 맞춤 리포트, 일정 저장</td></tr>
+                  <tr><td>동행 탐색자</td><td>여행 전/중 동행을 찾는 사용자</td><td>스타일 프로필, 궁합 매칭, 부분 동행, 공동 일정</td></tr>
+                  <tr><td>커뮤니티 참여자</td><td>현지 정보/팁을 주고받는 사용자</td><td>팁 카드, 목적지 Q&A, 실시간 현지 상황 공유</td></tr>
+                  <tr><td>운영 관리자</td><td>신고 처리·사용자 관리 담당</td><td>신고/차단 관리, 인증 검수, 콘텐츠 모니터링</td></tr>
+                </tbody>
+              </table>
+
+              <h2>3. 기능 요구사항</h2>
+              <h3>3.1 AI 여행 일정 자동 생성</h3>
+              <ul>
+                <li><strong>[필수]</strong> 목적지·기간·예산·관심사·이동 페이스 입력 기반 일자별 코스 초안 자동 생성</li>
+                <li><strong>[필수]</strong> 이동 시간·영업시간·예상 비용 반영 동선 최적화</li>
+                <li><strong>[필수]</strong> "둘째 날은 더 여유롭게" 등 자연어 수정 요청 시 일정 재구성</li>
+                <li><strong>[필수]</strong> 국내 단기 + 해외 다국가 장기(배낭) 지원, 생성 결과 DB 자동 적재</li>
+              </ul>
+              <h3>3.2 여행 스타일 기반 동행 매칭</h3>
+              <ul>
+                <li><strong>[필수]</strong> 예산·페이스·관심사·생활 패턴·흡연·성별 선호 프로필 생성</li>
+                <li><strong>[필수]</strong> 프로필 + 실제 일정 결합 궁합 점수 산출 및 적합 동행 추천</li>
+                <li><strong>[필수]</strong> 특정 도시·날짜·액티비티만 함께하는 부분 동행 매칭</li>
+                <li><strong>[필수]</strong> 매칭 성사 시 양측 일정 공동 일정으로 자동 합산</li>
+              </ul>
+              <h3>3.3 안전 및 신뢰 장치</h3>
+              <ul>
+                <li><strong>[필수]</strong> 휴대폰/여권 단계별 본인 인증 배지, 여행 후 양방향 리뷰</li>
+                <li><strong>[필수]</strong> 첫 만남 전 영상통화 유도, 여성 전용·동성 매칭 필터</li>
+                <li><strong>[필수]</strong> 실시간 위치 공유, 긴급 연락처 등록, 신고/차단, 공개 채팅 이력 보관</li>
+              </ul>
+              <h3>3.4 정보/팁 교류 커뮤니티</h3>
+              <ul>
+                <li><strong>[필수]</strong> 일정 속 장소·도시 연결 맥락형 현지 팁 카드</li>
+                <li><strong>[필수]</strong> 목적지별 Q&A/게시판, 실시간 현지 상황(치안·환율·교통) 공유</li>
+                <li><strong>[필수]</strong> 이력·평점 기반 신뢰도 표시, 대화 → 동행 매칭 전환</li>
+              </ul>
+              <h3>3.5 사용자 DB 및 맞춤 리포트</h3>
+              <ul>
+                <li><strong>[필수]</strong> 회원가입·여행 조건 설문(인앱 폼) 데이터 자동 저장</li>
+                <li><strong>[필수]</strong> 하드코딩 로직 + AI 요약 결합 맞춤형 여행 추천 리포트 자동 생성</li>
+              </ul>
+
+              <h2>4. 비기능 요구사항</h2>
+              <table>
+                <thead>
+                  <tr><th>항목</th><th>요구사항</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>플랫폼</td><td>Flutter 앱(iOS/Android) + Next.js 모바일웹, 모바일 해상도 최적화(PC 미대상)</td></tr>
+                  <tr><td>성능</td><td>주요 API 응답 200~400ms 목표, AI 일정 생성은 비동기 처리·진행 표시</td></tr>
+                  <tr><td>보안</td><td>HTTPS, JWT 인증, 본인 인증 연동, 위치 정보 최소 수집·암호화 저장</td></tr>
+                  <tr><td>확장성</td><td>2차 고도화(예약 제휴·결제·정산·글로벌) 대비 사용자·일정·매칭 데이터 구조화</td></tr>
+                </tbody>
+              </table>
+
+              <h2>5. 기술 제약사항</h2>
+              <ul>
+                <li>앱: Flutter 사용 필수 / 웹: React·Next.js 사용 필수 / 백엔드: NestJS(TypeScript) 제안</li>
+                <li>외부 API: LLM API, Google Maps/Places, 본인 인증, 영상통화 등 유료 API 사용료는 클라이언트 부담</li>
+                <li>스토어 심사 정책(위치·개인정보 처리방침) 준수 필요</li>
+              </ul>
+
+              <h2>6. 범위 외 사항 (Out of Scope)</h2>
+              <ul>
+                <li>숙소·투어·항공 예약 제휴 연동 및 커미션 정산 (2차)</li>
+                <li>매칭 프리미엄 구독 및 결제 (2차)</li>
+                <li>공동 지출 더치페이 정산 자동화 (2차)</li>
+                <li>다국어 지원 및 글로벌 확장 (2차)</li>
+                <li>PC 전용 웹 버전</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- Timeline -->
+        <div id="page-timeline" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>일정 제안</h1>
+              <blockquote>총 60일 기준 단계별 마일스톤 및 산출물을 제안합니다. (설계·디자인·개발 병행 진행)</blockquote>
+
+              <h2>전체 일정 요약</h2>
+              <table>
+                <thead>
+                  <tr><th>단계</th><th>기간</th><th>주요 산출물</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Phase 1: 기획/설계</td><td>Day 1–10</td><td>기능 명세서, 화면 설계서, DB 스키마, API 명세서</td></tr>
+                  <tr><td>Phase 2: UI/UX 디자인</td><td>Day 8–20</td><td>UI/UX 디자인 원본(앱+웹)</td></tr>
+                  <tr><td>Phase 3: 백엔드·AI 파이프라인</td><td>Day 12–42</td><td>API 서버, AI 일정 생성, 매칭 로직, 안전 모듈</td></tr>
+                  <tr><td>Phase 4: 모바일웹(Next.js)</td><td>Day 18–45</td><td>모바일웹 화면, 지도/장소 API 연동</td></tr>
+                  <tr><td>Phase 5: 모바일 앱(Flutter)</td><td>Day 20–52</td><td>iOS/Android 앱, 위치·알림·스토어 빌드</td></tr>
+                  <tr><td>Phase 6: 통합·QA·배포</td><td>Day 48–60</td><td>통합 테스트, 스토어 심사, 최종 납품</td></tr>
+                </tbody>
+              </table>
+            </article>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <h2 class="mb-4 text-sm font-semibold tracking-[0.14em] text-slate-500">상세 타임라인</h2>
+            <div class="timeline">
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 1</p>
+                <h4 class="text-base font-semibold text-slate-900">기획 및 설계</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 1–10</p>
+                <p class="text-sm leading-7 text-slate-600">요구사항 정의, 서비스 아키텍처(일정→매칭→안전 흐름) 설계, 와이어프레임, DB 스키마·API 명세서 작성</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500"><li>산출물: 기능 명세서, 화면 설계서, ERD, API 명세서</li></ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 2</p>
+                <h4 class="text-base font-semibold text-slate-900">UI/UX 디자인</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 8–20</p>
+                <p class="text-sm leading-7 text-slate-600">모바일 최적화 디자인 시스템, 핵심 플로우(일정 생성·매칭·안전·커뮤니티) 화면 디자인</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500"><li>산출물: UI/UX 디자인 원본(앱+모바일웹)</li></ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 3</p>
+                <h4 class="text-base font-semibold text-slate-900">백엔드 · AI 파이프라인</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 12–42</p>
+                <p class="text-sm leading-7 text-slate-600">API 서버·DB 구성, LLM 일정 생성·동선 최적화, 궁합 매칭 로직, 안전 모듈(인증/리뷰/신고/위치), 맞춤 리포트</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500"><li>산출물: API 서버, 매칭/안전 엔진, AI 일정 생성 파이프라인</li></ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 4</p>
+                <h4 class="text-base font-semibold text-slate-900">모바일웹 (Next.js)</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 18–45</p>
+                <p class="text-sm leading-7 text-slate-600">모바일 해상도 최적화 화면 개발, 지도/장소 API 연동, 커뮤니티·일정 화면</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500"><li>산출물: Next.js 모바일웹</li></ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 5</p>
+                <h4 class="text-base font-semibold text-slate-900">모바일 앱 (Flutter iOS/Android)</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 20–52</p>
+                <p class="text-sm leading-7 text-slate-600">앱 화면·기능 구현, 실시간 위치·푸시 알림, 본인 인증 연동, 스토어 빌드</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500"><li>산출물: iOS/Android 앱 빌드</li></ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 6</p>
+                <h4 class="text-base font-semibold text-slate-900">통합 · QA · 배포</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 48–60</p>
+                <p class="text-sm leading-7 text-slate-600">E2E 통합 테스트(일정→매칭→안전), 스토어 심사 대응, 배포 환경 세팅, 최종 납품</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500"><li>산출물: 소스 코드 원본, 개발 문서, 배포 완료</li></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h2>마일스톤 체크포인트</h2>
+              <table>
+                <thead>
+                  <tr><th>마일스톤</th><th>시점</th><th>검수 기준</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>M1: 설계 완료</td><td>Day 10</td><td>기능 명세서·화면 설계서·DB 스키마·API 명세 승인</td></tr>
+                  <tr><td>M2: 디자인 완료</td><td>Day 20</td><td>UI/UX 디자인 원본 승인</td></tr>
+                  <tr><td>M3: 백엔드/AI 완성</td><td>Day 42</td><td>AI 일정 생성·매칭·안전 API 통합 데모</td></tr>
+                  <tr><td>M4: 앱/웹 핵심 플로우</td><td>Day 52</td><td>일정 생성→매칭→안전 E2E 데모</td></tr>
+                  <tr><td>M5: 최종 납품</td><td>Day 60</td><td>소스 코드·개발 문서·스토어 빌드 전달</td></tr>
+                </tbody>
+              </table>
+
+              <h2>커뮤니케이션 계획</h2>
+              <table>
+                <tr><th>항목</th><th>방식</th><th>주기</th></tr>
+                <tr><td>일일 진행 공유</td><td>Slack / 카카오톡</td><td>매일</td></tr>
+                <tr><td>주간 미팅</td><td>Zoom / Google Meet</td><td>주 1회</td></tr>
+                <tr><td>마일스톤 리뷰</td><td>화면 공유 + 문서</td><td>단계 완료 시</td></tr>
+                <tr><td>이슈 트래킹</td><td>GitHub Issues</td><td>상시</td></tr>
+              </table>
+            </article>
+          </div>
+        </div>
+
+        <!-- Portfolio -->
+        <div id="page-portfolio" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>유사 프로젝트 경험</h1>
+              <blockquote>본 프로젝트의 4대 축(매칭 · AI 리포트 · 크로스플랫폼 · 안전 모듈)을 각각 실제로 완주한 수행 경험을 소개합니다.</blockquote>
+            </article>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">4</p>
+              <p class="mt-1 text-sm text-slate-500">유사 프로젝트</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">Flutter</p>
+              <p class="mt-1 text-sm text-slate-500">크로스플랫폼 앱 다수</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">매칭·AI</p>
+              <p class="mt-1 text-sm text-slate-500">플랫폼·리포트 경험</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">안전</p>
+              <p class="mt-1 text-sm text-slate-500">인증·암호화·신뢰 장치</p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur md:p-8">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">매칭 플랫폼</div>
+              <h3 class="text-lg font-semibold tracking-tight text-slate-900">디지털 명함 & 네트워킹 매칭 플랫폼 (Connectin)</h3>
+              <p class="mt-1 text-xs text-slate-400">B2B 플랫폼 / 네트워킹 · 3개월</p>
+              <div class="mt-3 doc-content">
+                <h4>프로젝트 개요</h4>
+                <p>프로필 기반 사용자 탐색·매칭과 안전한 정보 교환을 제공하는 크로스플랫폼(Flutter 앱 + Next.js 웹) 네트워킹 플랫폼입니다.</p>
+                <h4>핵심 기능</h4>
+                <ul>
+                  <li>프로필 기반 근거리 탐색·매칭, BLE 디스커버리</li>
+                  <li>Signal Protocol E2E 암호화, OCR 정보 스캔</li>
+                  <li>12 마이크로서비스 · 63 API 엔드포인트 · 41 모바일 기능</li>
+                </ul>
+                <h4>본 프로젝트와의 유사점</h4>
+                <p>프로필 기반 매칭 로직, 크로스플랫폼(Flutter+Next.js) 구조, 신뢰·보안 장치가 본 프로젝트의 '동행 매칭 + 안전 모듈'과 직접 대응합니다.</p>
+                <h4>기술 스택</h4>
+                <div class="flex flex-wrap gap-1.5 not-prose">
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Flutter</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Next.js</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Express</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">PostgreSQL</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur md:p-8">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">AI · 멀티플랫폼</div>
+              <h3 class="text-lg font-semibold tracking-tight text-slate-900">헬스케어 관리 플랫폼 (Harmony Link)</h3>
+              <p class="mt-1 text-xs text-slate-400">B2B SaaS / 헬스케어 · 약 6개월</p>
+              <div class="mt-3 doc-content">
+                <h4>프로젝트 개요</h4>
+                <p>Flutter 앱과 Next.js 웹, NestJS 백엔드로 구성된 멀티플랫폼(6종) 관리 플랫폼으로, AI 분석 리포트와 실시간 알림, 신뢰 장치를 함께 구현했습니다.</p>
+                <h4>핵심 기능</h4>
+                <ul>
+                  <li>AI 건강 분석 리포트 자동 생성 (LLM 연동)</li>
+                  <li>실시간 알림, 전자서명, 멀티테넌트 아키텍처</li>
+                  <li>133K+ LOC · 140+ API 엔드포인트</li>
+                </ul>
+                <h4>본 프로젝트와의 유사점</h4>
+                <p>LLM 기반 리포트 자동 생성이 '맞춤 여행 리포트'와, Flutter+NestJS+Next.js 스택 및 실시간 알림·전자서명이 '크로스플랫폼 + 안전/신뢰'와 직접 대응합니다.</p>
+                <h4>기술 스택</h4>
+                <div class="flex flex-wrap gap-1.5 not-prose">
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Flutter</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">NestJS</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Next.js</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">AWS</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur md:p-8">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">일정 · 소셜</div>
+              <h3 class="text-lg font-semibold tracking-tight text-slate-900">소셜 캘린더 앱 (Calendar Share)</h3>
+              <p class="mt-1 text-xs text-slate-400">B2C 앱 / 소셜·일정 · MVP</p>
+              <div class="mt-3 doc-content">
+                <h4>프로젝트 개요</h4>
+                <p>Flutter 기반 소셜 캘린더 앱으로, 일정 공유와 소셜 상호작용(좋아요=일정 추가)을 융합하고 오프라인 디스커버리를 제공합니다.</p>
+                <h4>핵심 기능</h4>
+                <ul>
+                  <li>소셜 + 캘린더 융합, 공동 일정 UX</li>
+                  <li>QR 오프라인 디스커버리, 7종 알림</li>
+                  <li>17,628 LOC · 45+ 스크린</li>
+                </ul>
+                <h4>본 프로젝트와의 유사점</h4>
+                <p>일정 공유·공동 일정 합산 UX와 소셜 매칭 흐름이 본 프로젝트의 'AI 일정 + 동행 공동 일정'과 직접 대응합니다.</p>
+                <h4>기술 스택</h4>
+                <div class="flex flex-wrap gap-1.5 not-prose">
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Flutter</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Firebase</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Supabase</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur md:p-8">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">AI 연동 앱</div>
+              <h3 class="text-lg font-semibold tracking-tight text-slate-900">AI 엔진 연동 라이프스타일 앱 (Fortune App)</h3>
+              <p class="mt-1 text-xs text-slate-400">B2C 앱 / 라이프스타일 · 3개월</p>
+              <div class="mt-3 doc-content">
+                <h4>프로젝트 개요</h4>
+                <p>Flutter 기반 앱에 외부 AI 분석 엔진을 연동하고, 포인트/리워드·소셜 로그인·결과 공유를 구현한 3개월 딜리버리 프로젝트입니다.</p>
+                <h4>핵심 기능</h4>
+                <ul>
+                  <li>AI 분석 엔진 연동, 조건 기반 결과 생성</li>
+                  <li>포인트 & 데일리 체크인 리워드, Google/Apple SSO</li>
+                  <li>305 Dart 파일 · Clean Architecture(BLoC)</li>
+                </ul>
+                <h4>본 프로젝트와의 유사점</h4>
+                <p>Flutter 앱 + 외부 AI 엔진 연동, 소셜 로그인·리워드 구조가 본 프로젝트의 'AI 일정 생성 + 앱 사용자 온보딩'과 대응합니다.</p>
+                <h4>기술 스택</h4>
+                <div class="flex flex-wrap gap-1.5 not-prose">
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Flutter</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Firebase</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Node.js</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">BLoC</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-sky-200/70 bg-gradient-to-br from-sky-50 to-brand-50 p-6 text-center shadow-soft md:p-10">
+            <h2 class="text-xl font-bold tracking-tight text-slate-900 md:text-2xl">함께 만들어 가겠습니다</h2>
+            <p class="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600">프로젝트에 대해 더 자세한 논의를 원하시면 미팅을 신청해 주세요.</p>
+          </div>
+        </div>
+
+        <div id="page-nav" class="mt-6 flex items-center justify-between gap-4" style="display:none;">
+          <a id="nav-prev" href="#home"
+             class="group flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-white/90 px-5 py-3 shadow-soft backdrop-blur transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+            <svg class="w-5 h-5 text-slate-400 transition group-hover:text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            <span>
+              <span class="block text-xs text-slate-400">이전</span>
+              <span id="nav-prev-label" class="block text-sm font-semibold text-slate-700 group-hover:text-sky-700">홈</span>
+            </span>
+          </a>
+          <a id="nav-next" href="#overview"
+             class="group flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-white/90 px-5 py-3 shadow-soft backdrop-blur transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white text-right ml-auto">
+            <span>
+              <span class="block text-xs text-slate-400">다음</span>
+              <span id="nav-next-label" class="block text-sm font-semibold text-slate-700 group-hover:text-sky-700">프로젝트 소개</span>
+            </span>
+            <svg class="w-5 h-5 text-slate-400 transition group-hover:text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+      </main>
+    </div>
+
+    <footer class="mt-10 border-t border-slate-200 pt-6 text-xs text-slate-500">
+      &copy; 2026 &middot; 본 제안서는 AI 여행 동행 플래너 웹/앱 플랫폼 구축 프로젝트를 위해 작성되었습니다.
+    </footer>
+  </div>
+
+  <script>
+    const pages = ['home', 'overview', 'estimate', 'manday', 'prd', 'timeline', 'portfolio'];
+    const pageLabels = {
+      home: '홈', overview: '프로젝트 소개', estimate: '견적서',
+      manday: '공수계산서', prd: 'PRD', timeline: '일정 제안', portfolio: '유사 프로젝트 경험'
+    };
+    function navigate(pageId) {
+      if (!pages.includes(pageId)) pageId = 'home';
+      document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById('page-' + pageId);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-link').forEach(link => {
+        if (link.dataset.page === pageId) {
+          link.className = 'nav-link block rounded-xl border px-3 py-2 text-sm border-sky-200 bg-sky-50 font-medium text-sky-700';
+        } else {
+          link.className = 'nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900';
+        }
+      });
+      updatePageNav(pageId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      closeSidebar();
+    }
+    function updatePageNav(pageId) {
+      const nav = document.getElementById('page-nav');
+      const idx = pages.indexOf(pageId);
+      const prevBtn = document.getElementById('nav-prev');
+      const nextBtn = document.getElementById('nav-next');
+      const prevLabel = document.getElementById('nav-prev-label');
+      const nextLabel = document.getElementById('nav-next-label');
+      nav.style.display = (pageId === 'home') ? 'none' : 'flex';
+      if (idx > 0) {
+        prevBtn.href = '#' + pages[idx - 1];
+        prevLabel.textContent = pageLabels[pages[idx - 1]];
+        prevBtn.style.visibility = 'visible';
+      } else { prevBtn.style.visibility = 'hidden'; }
+      if (idx < pages.length - 1) {
+        nextBtn.href = '#' + pages[idx + 1];
+        nextLabel.textContent = pageLabels[pages[idx + 1]];
+        nextBtn.style.visibility = 'visible';
+      } else { nextBtn.style.visibility = 'hidden'; }
+    }
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebar-backdrop').classList.remove('open');
+    }
+    function handleHash() {
+      const hash = (location.hash || '#home').replace('#', '');
+      navigate(hash);
+    }
+    window.addEventListener('hashchange', handleHash);
+    window.addEventListener('DOMContentLoaded', handleHash);
+    document.getElementById('sidebar-toggle').addEventListener('click', function() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sidebar-backdrop').classList.toggle('open');
+    });
+  </script>
+</body>
+</html>
